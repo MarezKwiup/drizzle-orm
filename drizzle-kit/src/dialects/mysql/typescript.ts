@@ -96,7 +96,7 @@ export const ddlToTypeScript = (
 	}
 
 	const imports = new Set<string>([
-		vendor === 'mysql' ? 'mysqlTable' : 'signlestoreTable',
+		vendor === 'mysql' ? 'mysqlTable' : 'singlestoreTable',
 		vendor === 'mysql' ? 'mysqlSchema' : 'singlestoreSchema',
 	]);
 

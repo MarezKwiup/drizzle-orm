@@ -59,7 +59,7 @@ export const pullDiff = async (
 	const schema = await fromDatabaseForDrizzle(db, 'drizzle', () => true, () => {}, {
 		table: 'drizzle_migrations',
 		schema: 'drizzle',
-	});
+	}, 'singlestore');
 	const { ddl: ddl1, errors: e1 } = interimToDDL(schema);
 
 	const filePath = `tests/singlestore/tmp/${testName}.ts`;
@@ -132,6 +132,7 @@ export const diffPush = async (config: {
 		undefined,
 		() => {},
 		migrations,
+		'singlestore',
 	);
 
 	const { ddl: ddl1, errors: err3 } = interimToDDL(introspectedSchema);

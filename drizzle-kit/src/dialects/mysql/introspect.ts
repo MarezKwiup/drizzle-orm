@@ -22,8 +22,9 @@ export const fromDatabaseForDrizzle = async (
 		table: string;
 		schema: string;
 	},
+	vendor: 'mysql' | 'singlestore' = 'mysql',
 ): Promise<InterimSchema> => {
-	const res = await fromDatabase(db, schema, filter, progressCallback);
+	const res = await fromDatabase(db, schema, filter, progressCallback, undefined, vendor);
 	// JSON keeps table and name apart, so no pair of names can collide
 	const serialColumns = new Set(
 		res.columns.filter((c) => c.type === 'serial').map((c) => JSON.stringify([c.table, c.name])),
@@ -55,6 +56,7 @@ export const fromDatabase = async (
 		rows: Record<string, unknown>[],
 		error: Error | null,
 	) => void = () => {},
+	vendor: 'mysql' | 'singlestore' = 'mysql',
 ): Promise<InterimSchema> => {
 	const res: InterimSchema = {
 		tables: [],
@@ -459,28 +461,28 @@ export const fromDatabase = async (
 	// CHECKS
 
 	progressCallback('checks', 0, 'fetching');
-	const checks = await db.query<{
-		TABLE_NAME: string;
-		CONSTRAINT_NAME: string;
-		CHECK_CLAUSE: string;
-	}>(`
-		SELECT
-			tc.TABLE_NAME, 
-			tc.CONSTRAINT_NAME, 
-			cc.CHECK_CLAUSE
-		FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc
-		JOIN INFORMATION_SCHEMA.CHECK_CONSTRAINTS cc
-			ON tc.CONSTRAINT_SCHEMA = cc.CONSTRAINT_SCHEMA
-			AND tc.CONSTRAINT_NAME = cc.CONSTRAINT_NAME
-		WHERE tc.CONSTRAINT_SCHEMA = '${schema}'
-			AND tc.CONSTRAINT_TYPE = 'CHECK';
-	`).then((rows) => {
-		queryCallback('checks', rows, null);
-		return rows;
-	}).catch((err) => {
-		queryCallback('checks', [], err);
-		throw err;
-	});
+	type CheckRow = { TABLE_NAME: string; CONSTRAINT_NAME: string; CHECK_CLAUSE: string };
+	// SingleStore does not support CHECK constraints and has no INFORMATION_SCHEMA.CHECK_CONSTRAINTS table.
+	const checks: CheckRow[] = vendor === 'singlestore'
+		? []
+		: await db.query<CheckRow>(`
+				SELECT
+					tc.TABLE_NAME, 
+					tc.CONSTRAINT_NAME, 
+					cc.CHECK_CLAUSE
+				FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc
+				JOIN INFORMATION_SCHEMA.CHECK_CONSTRAINTS cc
+					ON tc.CONSTRAINT_SCHEMA = cc.CONSTRAINT_SCHEMA
+					AND tc.CONSTRAINT_NAME = cc.CONSTRAINT_NAME
+				WHERE tc.CONSTRAINT_SCHEMA = '${schema}'
+					AND tc.CONSTRAINT_TYPE = 'CHECK';
+			`).then((rows) => {
+			queryCallback('checks', rows, null);
+			return rows;
+		}).catch((err) => {
+			queryCallback('checks', [], err);
+			throw err;
+		});
 
 	for (const check of checks.filter((it) => tableNames.has(it.TABLE_NAME))) {
 		const table = check.TABLE_NAME;

@@ -55,7 +55,7 @@ export const handle = async (
 		);
 	const interimFromDB = await renderWithTask(
 		progress,
-		fromDatabaseForDrizzle(db, database, filter, () => {}, migrations),
+		fromDatabaseForDrizzle(db, database, filter, () => {}, migrations, 'singlestore'),
 	);
 
 	const { prepareFromSchemaFiles, fromDrizzleSchema } = await import('../../dialects/singlestore/drizzle');

@@ -44,12 +44,19 @@ export const handle = async (
 	let res: Awaited<ReturnType<typeof fromDatabaseForDrizzle>>;
 	if (text) {
 		const progress = new IntrospectProgress();
-		const task = fromDatabaseForDrizzle(db.db, db.database, filter, (stage, count, status) => {
-			progress.update(stage, count, status);
-		}, migrations);
+		const task = fromDatabaseForDrizzle(
+			db.db,
+			db.database,
+			filter,
+			(stage, count, status) => {
+				progress.update(stage, count, status);
+			},
+			migrations,
+			'singlestore',
+		);
 		res = await renderWithTask(progress, task);
 	} else {
-		res = await fromDatabaseForDrizzle(db.db, db.database, filter, () => {}, migrations);
+		res = await fromDatabaseForDrizzle(db.db, db.database, filter, () => {}, migrations, 'singlestore');
 	}
 
 	const { ddl, errors } = interimToDDL(res);
